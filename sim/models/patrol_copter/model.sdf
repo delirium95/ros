@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PX4's x500 with a camera under the nose that looks straight down. -->
+<sdf version="1.9">
+  <model name="patrol_copter">
+    <self_collide>false</self_collide>
+    <include merge="true">
+      <uri>model://x500</uri>
+    </include>
+
+    <!-- A Gazebo camera looks along its link's x axis, with z up in the picture. Pitched by
+         90 degrees it looks down and the top of the picture is the nose of the copter. The same
+         mounting is in onboard/copter_patrol/config/patrol.yaml (camera_*). -->
+    <link name="camera_link">
+      <pose relative_to="base_link">0.12 0 -0.05 0 1.5707963 0</pose>
+      <inertial>
+        <mass>0.03</mass>
+        <inertia><ixx>0.00002</ixx><iyy>0.00002</iyy><izz>0.00002</izz></inertia>
+      </inertial>
+      <sensor name="camera" type="camera">
+        <gz_frame_id>camera_optical</gz_frame_id>
+        <topic>camera/image_raw</topic>
+        <update_rate>15</update_rate>
+        <always_on>true</always_on>
+        <camera>
+          <horizontal_fov>1.4</horizontal_fov>
+          <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+          <clip><near>0.05</near><far>100</far></clip>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.007</stddev></noise>
+        </camera>
+      </sensor>
+    </link>
+    <joint name="camera_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>camera_link</child>
+    </joint>
+
+    <!-- Where the copter really is, to judge the flight by. The onboard code never sees it. The
+         topic with covariance is renamed because PX4 would take the default one for a motion
+         capture system and fly on perfect data. -->
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <dimensions>3</dimensions>
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>20</odom_publish_frequency>
+      <odom_topic>/truth/copter</odom_topic>
+      <odom_covariance_topic>/truth/copter_with_covariance</odom_covariance_topic>
+      <tf_topic>/truth/copter_tf</tf_topic>
+    </plugin>
+  </model>
+</sdf>

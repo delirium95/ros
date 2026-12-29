@@ -1,0 +1,6 @@
+# Gazebo topics handed to ROS. The camera stands in for a real camera driver. /truth/* is only
+# for judging a flight afterwards: nothing on board listens to it.
+- {gz_topic_name: /camera/image_raw, ros_topic_name: /camera/image_raw, gz_type_name: gz.msgs.Image, ros_type_name: sensor_msgs/msg/Image, direction: GZ_TO_ROS}
+- {gz_topic_name: /camera/camera_info, ros_topic_name: /camera/camera_info, gz_type_name: gz.msgs.CameraInfo, ros_type_name: sensor_msgs/msg/CameraInfo, direction: GZ_TO_ROS}
+- {gz_topic_name: /truth/copter, ros_topic_name: /truth/copter, gz_type_name: gz.msgs.Odometry, ros_type_name: nav_msgs/msg/Odometry, direction: GZ_TO_ROS}
+- {gz_topic_name: /truth/pad, ros_topic_name: /truth/pad, gz_type_name: gz.msgs.Odometry, ros_type_name: nav_msgs/msg/Odometry, direction: GZ_TO_ROS}

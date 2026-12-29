@@ -1,0 +1,87 @@
+# One patrol in the simulator:   docker compose up --exit-code-from patrol
+#
+# The "on board" services do not know that the copter is simulated. What a real one needs instead
+# of the "sim" service is in the README.
+name: copter-patrol
+
+x-on-board: &on-board
+  image: copter-onboard
+  init: true
+  network_mode: service:sim    # one robot, one network: MAVLink and ROS stay on localhost
+  ipc: service:sim             # ROS passes camera pictures through shared memory
+  depends_on:
+    sim: {condition: service_healthy}
+
+services:
+  sim:
+    image: copter-sim
+    build: {context: ., dockerfile: docker/sim.Dockerfile}
+    init: true
+    ipc: shareable
+    environment:
+      GZ_PARTITION: yard
+      WIND: ${WIND:-0 0 0}     # m/s towards east, north, up
+      # What PX4 does by itself when the onboard code is gone or wrong. These matter more than
+      # anything in this repository: they still work when the companion computer is dead.
+      PX4_PARAM_COM_OBL_RC_ACT: 3       # no setpoints for a second: Return
+      PX4_PARAM_RTL_RETURN_ALT: 10      # in a straight line, so above the 6 m building
+      PX4_PARAM_RTL_DESCEND_ALT: 5
+      PX4_PARAM_RTL_LAND_DELAY: 0
+      PX4_PARAM_GF_ACTION: 3            # its own, simpler fence, a circle and a ceiling: Return
+      PX4_PARAM_GF_MAX_HOR_DIST: 50
+      PX4_PARAM_GF_MAX_VER_DIST: 15
+      # Only for the simulator: there is no ground station, the battery is a number, and GPS
+      # comes without the 110 ms of delay that PX4 expects (with it, PX4 believes to be a third
+      # of a metre further along than it is at 3 m/s).
+      PX4_PARAM_NAV_DLL_ACT: 0
+      PX4_PARAM_SENS_GPS0_DELAY: 0
+      PX4_PARAM_SIM_BAT_DRAIN: ${BATTERY_LASTS_S:-900}
+      PX4_PARAM_SIM_BAT_MIN_PCT: ${BATTERY_FLOOR:-5}
+    healthcheck:
+      test: [CMD, grep, -q, Ready for takeoff, /tmp/px4.log]
+      interval: 1s
+      timeout: 2s
+      retries: 90
+
+  # -- on board ------------------------------------------------------------------------------
+
+  mavros:
+    <<: *on-board
+    build: {context: ., dockerfile: docker/onboard.Dockerfile}
+    command: >-
+      sh -c 'exec ros2 run mavros mavros_node --ros-args --params-file $$SHARE/config/mavros.yaml
+      --params-file $$SHARE/config/clock-${CLOCK:-simulator}.yaml
+      -p fcu_url:=${FCU_URL:-udp://:14540@127.0.0.1:14580}'
+
+  pad_detector:
+    <<: *on-board
+    command: sh -c 'exec pad_detector --ros-args --params-file $$SHARE/config/patrol.yaml'
+
+  patrol:
+    <<: *on-board
+    command: >-
+      sh -c 'exec patrol --ros-args --params-file $$SHARE/config/patrol.yaml
+      -p route:=$$SHARE/routes/${ROUTE:-yard}.yaml -p laps:=${LAPS:-0}
+      -p autostart:=${AUTOSTART:-true}'
+
+  recorder:
+    <<: *on-board
+    stop_signal: SIGINT        # lets the recorder finish the file
+    volumes: ["${OUT:-./out/last}:/out"]
+    command: >-
+      sh -c 'rm -rf /out/bag && exec ros2 bag record --storage mcap --output /out/bag --topics
+      /patrol/phase /pad/sighting /pad/picture/compressed /rosout /tf_static
+      /mavros/state /mavros/battery /mavros/local_position/pose /mavros/setpoint_raw/local
+      /truth/copter /truth/pad'
+
+  # -- only for sitl/run.py --------------------------------------------------------------------
+
+  faults:
+    <<: *on-board
+    image: copter-sim
+    profiles: [faults]
+    environment: {GZ_PARTITION: yard}
+    command:
+      - bash
+      - -c
+      - source /opt/ros/jazzy/setup.bash && exec python3 /sim/faults.py "${FAULT_AT:-}" "${FAULT:-}"

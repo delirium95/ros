@@ -18,7 +18,7 @@ Docker with Compose, an x86-64 machine and 4 free CPU cores. No GPU and no displ
 
 ```sh
 make build    # PX4 is compiled from source, so the first time takes a while
-make fly      # one patrol; the recording, report.json and a picture like the one above are in out/last/
+make fly      # one patrol; its recording, report and picture are in out/last/
 make test     # all tests, in the image that flies
 make sitl     # the seven scenarios below
 ```
@@ -26,8 +26,11 @@ make sitl     # the seven scenarios below
 While it flies, from another terminal:
 
 ```sh
+# what it is doing
 docker compose exec patrol /entrypoint.sh ros2 topic echo /patrol/phase
-docker compose exec patrol /entrypoint.sh ros2 service call /patrol/return std_srvs/srv/Trigger    # come home now
+# come home now
+docker compose exec patrol /entrypoint.sh \
+    ros2 service call /patrol/return std_srvs/srv/Trigger
 ```
 
 ## When something goes wrong
@@ -51,7 +54,7 @@ One flight each, so the last centimetres are luck: in twelve more flights, five 
 ## How it is put together
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph sim ["sim (stands in for the real world)"]
     gazebo[Gazebo] <--> px4[PX4]
   end
@@ -71,7 +74,7 @@ flowchart LR
 Gazebo and PX4 share a container, every other box has its own, and one more records the flight:
 see `compose.yaml`. The code is in `onboard/copter_patrol/copter_patrol/`:
 
-| | |
+| File | What is in it |
 |---|---|
 | `mission.py` | Every decision, as a state machine. **Start reading here** |
 | `motion.py` | Setpoints that speed up, cruise and brake |

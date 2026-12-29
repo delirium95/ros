@@ -1,0 +1,12 @@
+[tool.pytest.ini_options]
+testpaths = ["onboard/copter_patrol/test", "sitl"]
+pythonpath = ["onboard/copter_patrol", "sitl"]
+
+[tool.ruff]
+line-length = 110
+src = ["onboard/copter_patrol"]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]

@@ -1,0 +1,20 @@
+# Settings of the two onboard nodes. The defaults and the meaning of every number in "patrol"
+# are in copter_patrol/mission.py, class Plan.
+patrol:
+  ros__parameters:
+    speed: 3.0             # m/s
+    climb_speed: 1.5
+    accel: 1.5             # m/s^2
+    takeoff_battery: 0.5   # do not start below this
+    return_battery: 0.35   # break off and go home below this
+    search_altitude: 5.0   # m above home
+
+pad_detector:
+  ros__parameters:
+    dictionary: DICT_4X4_50
+    marker_id: 7
+    marker_size: 0.5       # m, the black square without the white border
+    # The camera on the copter (forward, left, up), looking down with the top of the picture
+    # towards the nose. The same mounting is in sim/models/patrol_copter/model.sdf.
+    camera_xyz: [0.12, 0.0, -0.05]
+    camera_rpy_deg: [180.0, 0.0, -90.0]

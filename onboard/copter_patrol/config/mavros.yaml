@@ -1,0 +1,12 @@
+# MAVROS with only the plugins this copter needs.
+/**:
+  ros__parameters:
+    plugin_denylist: ['*']
+    plugin_allowlist: [sys_status, sys_time, command, imu, local_position, setpoint_raw]
+
+/**/local_position:
+  ros__parameters:
+    frame_id: map
+    tf.send: true          # map -> base_link: pad_detector looks up where the copter was
+    tf.frame_id: map
+    tf.child_frame_id: base_link

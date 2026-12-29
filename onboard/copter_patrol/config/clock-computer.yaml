@@ -1,0 +1,8 @@
+# Which clock MAVROS stamps PX4's messages with. pad_detector looks up where the copter was when
+# a picture was taken, so positions and pictures must be stamped by the same clock.
+#
+# On a real copter PX4 counts from the moment it was switched on, and the camera driver uses the
+# clock of the companion computer. MAVROS measures the difference and converts PX4's time.
+/**/time:
+  ros__parameters:
+    timesync_mode: MAVLINK
